@@ -13,6 +13,7 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.base import clone
 import joblib
 from pathlib import Path
+from sklearn.tree import DecisionTreeRegressor
 
 def load_data():
     return pd.read_csv('data/cars.csv')
@@ -97,6 +98,20 @@ def main():
     linear_model.fit(X_train, y_train)
     y_pred_linear = linear_model.predict(X_test)
 
+    tree_regressor = DecisionTreeRegressor(
+        random_state=42
+    )
+
+    tree_preprocessor = clone(preprocessor)
+    tree_model = Pipeline(
+        steps=[
+            ("preprocessor", tree_preprocessor),
+            ("regressor", tree_regressor)
+        ]
+    )
+    tree_model.fit(X_train, y_train)
+    y_pred_tree = tree_model.predict(X_test)
+
     forest_regressor = RandomForestRegressor(
         n_estimators=100,
         random_state=42,
@@ -116,11 +131,20 @@ def main():
     y_pred_forest = forest_model.predict(X_test)
 
     evaluate_linear = evaluate_model(y_test, y_pred_linear)
+    evaluate_tree = evaluate_model(y_test, y_pred_tree)
     evaluate_forest = evaluate_model(y_test, y_pred_forest)
     print(f"Linear Regression:{evaluate_linear}")
+    print(f"Tree Regressor:{evaluate_tree}")
     print(f"Random Forest:{evaluate_forest}")
     Path("models").mkdir(exist_ok=True)
     joblib.dump(forest_model, "models/random_forest.joblib")
+    results = pd.DataFrame({
+        "Linear Regression": evaluate_linear,
+        "Decision Tree": evaluate_tree,
+        "Random Forest": evaluate_forest
+    })
+    print(results)
+    results.to_csv("data/results.csv")
 
 
 if __name__ == "__main__":
